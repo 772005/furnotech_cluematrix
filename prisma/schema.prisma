@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // provider = "sqlite"  // local snapshot — keep commented as fallback
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Schema mirrors the live MySQL types exactly.
+// CodeIgniter stored most numeric columns as TEXT and parsed at runtime
+// — Prisma will throw if our types don't match, so numeric-looking
+// fields stored as TEXT are typed `String?` here. Code parses them.
+// ─────────────────────────────────────────────────────────────────
+
+model User {
+  id         Int       @id @default(autoincrement())
+  email      String    @unique
+  password   String    @db.Text
+  role_id    Int?      @default(0)
+  is_active  Int       @default(1)
+  is_deleted Int       @default(0)
+  createdAt  DateTime? @map("created_at")
+  updatedAt  DateTime? @map("updated_at")
+
+  @@map("users")
+}
+
+model Material {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(255)
+  type         String?       @db.Text
+  unit         String?       @db.Text
+  size         String?       @db.Text
+  price        Float?        // double in MySQL
+  is_foam      Int?          @default(0)
+  is_active    Int           @default(1)
+  is_deleted   Int           @default(0)
+  createdAt    DateTime?     @map("created_at")
+  updatedAt    DateTime?     @map("updated_at")
+  foamMaterial FoamMaterial?
+
+  @@map("material")
+}
+
+model FoamMaterial {
+  id          Int       @id @default(autoincrement())
+  material_id Int       @unique
+  is_density  Int?      // 0 in some rows means "no density linked" — make nullable
+  sheet_price String    @db.Text       // stored as text — parse at runtime
+  sheet_size1 String    @db.Text
+  sheet_size2 String    @db.Text
+  size1       String    @db.Text
+  size2       String    @db.Text
+  size3       String    @db.Text
+  is_active   Int       @default(1)
+  is_deleted  Int       @default(0)
+  createdAt   DateTime? @map("created_at")
+  updatedAt   DateTime? @map("updated_at")
+  material    Material  @relation(fields: [material_id], references: [id])
+  density     Density?  @relation(fields: [is_density], references: [id])
+
+  @@map("foam_material")
+}
+
+model Density {
+  id            Int            @id @default(autoincrement())
+  name          String?        @db.Text
+  price         String?        @db.Text       // stored as text in MySQL
+  is_active     Int            @default(1)
+  is_deleted    Int            @default(0)
+  createdAt     DateTime?      @map("created_at")
+  updatedAt     DateTime?      @map("updated_at")
+  foamMaterials FoamMaterial[]
+
+  @@map("density")
+}
+
+model Tax {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  percentage BigInt    // bigint(20) in MySQL
+  is_active  Int       @default(1)
+  is_deleted Int       @default(0)
+  createdAt  DateTime? @map("created_at")
+  updatedAt  DateTime? @map("updated_at")
+
+  @@map("taxes")
+}
+
+model Product {
+  id            Int       @id @default(autoincrement())
+  name          String    @db.VarChar(255)
+  labour        String?   @db.Text
+  miscellaneous String?   @db.Text
+  margin        String?   @db.Text
+  other         String?   @db.Text
+  label1        String?   @db.Text
+  label2        String?   @db.Text
+  label3        String?   @db.Text
+  label4        String?   @db.Text
+  label5        String?   @db.Text
+  charges1      String?   @db.Text
+  charges2      String?   @db.Text
+  charges3      String?   @db.Text
+  charges4      String?   @db.Text
+  charges5      String?   @db.Text
+  is_active     Int       @default(1)
+  is_deleted    Int       @default(0)
+  createdAt     DateTime? @map("created_at")
+  updatedAt     DateTime? @map("updated_at")
+
+  @@map("products")
+}
+
+model CustomProduct {
+  id                     Int       @id @default(autoincrement())
+  custom_no              String?   @db.Text
+  image                  String?   @db.Text
+  product_id             String?   @db.Text       // text in MySQL!
+  product_name           String?   @db.Text
+  labour                 String?   @db.Text
+  labellabour            String?   @db.Text
+  miscellaneous          String?   @db.Text
+  margin                 Float?    // double in MySQL
+  material_id            String    @db.Text
+  material_quantity      String?   @db.Text
+  material_price         String?   @db.Text
+  material_default_price String?   @db.Text
+  tax_id                 String?   @db.Text
+  total                  String?   @db.Text
+  is_active              Int       @default(1)
+  is_deleted             Int       @default(0)
+  createdAt              DateTime? @map("created_at")
+  updatedAt              DateTime? @map("updated_at")
+
+  @@map("custom_product")
+}
